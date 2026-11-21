@@ -1,0 +1,17 @@
+<div class="modal-backdrop" (click)="cancelled.emit()">
+  <section class="modal" role="dialog" aria-modal="true" aria-labelledby="student-form-title" (click)="$event.stopPropagation()">
+    <header class="modal-head">
+      <div><div class="eyebrow">{{ student ? 'MODIFICATION' : 'NOUVELLE ENTRÉE' }}</div><h2 id="student-form-title">{{ student ? 'Modifier l’étudiant' : 'Ajouter un étudiant' }}</h2></div>
+      <button class="close" type="button" aria-label="Fermer" (click)="cancelled.emit()">×</button>
+    </header>
+    <form #form="ngForm" class="modal-form" (ngSubmit)="submitted.emit(value)">
+      <div class="two-fields"><label>Prénom <span>*</span><input name="firstName" [(ngModel)]="value.firstName" required maxlength="80" placeholder="Ex. Amine" /></label><label>Nom <span>*</span><input name="lastName" [(ngModel)]="value.lastName" required maxlength="80" placeholder="Ex. Diallo" /></label></div>
+      <label>Adresse e-mail <span>*</span><input type="email" name="email" [(ngModel)]="value.email" required email maxlength="160" placeholder="amine@example.com" /></label>
+      <label>Club <span>*</span><select name="clubId" [(ngModel)]="value.clubId" (ngModelChange)="selectClub()" required><option [ngValue]="0" disabled>Choisir un club</option><option *ngFor="let club of clubs" [ngValue]="club.id">{{ club.name }}</option></select></label>
+      <label>Formation <span>*</span><select name="formationId" [(ngModel)]="value.formationId" required [disabled]="!value.clubId"><option [ngValue]="0" disabled>Choisir une formation</option><option *ngFor="let formation of availableFormations" [ngValue]="formation.id">{{ formation.theme }}</option></select></label>
+      <small class="field-help" *ngIf="value.clubId && availableFormations.length === 0">Ce club n’a pas encore de formation.</small>
+      <div class="form-error" *ngIf="errorMessage">{{ errorMessage }}</div>
+      <footer class="modal-footer"><button type="button" class="secondary" (click)="cancelled.emit()">Annuler</button><button type="submit" class="primary" [disabled]="form.invalid || !value.clubId || !value.formationId || saving">{{ saving ? 'Enregistrement…' : student ? 'Enregistrer les modifications' : 'Ajouter l’étudiant' }}</button></footer>
+    </form>
+  </section>
+</div>

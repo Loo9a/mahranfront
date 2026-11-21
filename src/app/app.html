@@ -1,0 +1,181 @@
+
+<div class="campus-app">
+
+  <!-- TOP NAVIGATION -->
+  <header class="campus-header">
+
+    <div class="identity">
+      <div class="identity-symbol">C</div>
+      <div class="identity-text">
+        <strong>CLUB<span>SPACE</span></strong>
+        <small>ISI KEF · CAMPUS</small>
+      </div>
+    </div>
+
+    <nav class="main-navigation">
+      <button
+        [class.selected]="page === 'clubs'"
+        (click)="selectPage('clubs')">
+        Clubs
+      </button>
+
+      <button
+        [class.selected]="page === 'formations'"
+        (click)="selectPage('formations')">
+        Formations
+      </button>
+
+      <button
+        [class.selected]="page === 'students'"
+        (click)="selectPage('students')">
+        Étudiants
+      </button>
+    </nav>
+
+    <div class="header-right">
+      <div class="system-label">
+        <span class="system-dot"></span>
+        SYSTEM ONLINE
+      </div>
+      <div class="user-chip">
+        <span class="user-letter">A</span>
+        <span>Admin</span>
+      </div>
+    </div>
+
+  </header>
+
+  <!-- MAIN -->
+  <main class="campus-main">
+
+    <!-- INTRODUCTION -->
+    <section class="intro-section">
+
+      <div class="intro-left">
+        <span class="overline">
+          <span class="overline-line"></span>
+          UNIVERSITÉ · MANAGEMENT
+        </span>
+
+        <h1>
+          Le campus.<br/>
+          <span>En mouvement.</span>
+        </h1>
+
+        <p>
+          L'espace central pour organiser la vie associative,
+          les formations et les membres de l'ISI Kef.
+        </p>
+      </div>
+
+      <div class="intro-right">
+        <div class="date-block">
+          <span class="date-label">PLATEFORME DE GESTION</span>
+          <span class="date-value">ISI KEF</span>
+          <span class="date-caption">Student Life & Organization</span>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- OVERVIEW STRIP -->
+    <section class="overview-strip">
+
+      <div class="overview-item">
+        <span class="overview-number">{{ clubCount }}</span>
+        <div class="overview-meta">
+          <span class="overview-title">Clubs</span>
+          <span class="overview-description">Vie associative</span>
+        </div>
+        <span class="overview-symbol">↗</span>
+      </div>
+
+      <div class="overview-item">
+        <span class="overview-number">{{ formationCount }}</span>
+        <div class="overview-meta">
+          <span class="overview-title">Formations</span>
+          <span class="overview-description">Activités pédagogiques</span>
+        </div>
+        <span class="overview-symbol">↗</span>
+      </div>
+
+      <div class="overview-item">
+        <span class="overview-number">{{ studentCount }}</span>
+        <div class="overview-meta">
+          <span class="overview-title">Étudiants</span>
+          <span class="overview-description">Membres inscrits</span>
+        </div>
+        <span class="overview-symbol">↗</span>
+      </div>
+
+    </section>
+
+    <!-- CURRENT SECTION -->
+    <section class="management-section">
+
+      <div class="management-heading">
+
+        <div class="heading-left">
+          <span class="section-number">
+            0{{ page === 'clubs' ? '1' :
+                page === 'formations' ? '2' : '3' }}
+          </span>
+
+          <div class="heading-text">
+            <span class="heading-label">ESPACE DE TRAVAIL</span>
+
+            <h2>
+              {{ page === 'clubs' ? 'Explorer les clubs' :
+                 page === 'formations' ? 'Explorer les formations' :
+                 'Explorer les étudiants' }}
+            </h2>
+          </div>
+        </div>
+
+        <div class="heading-right">
+          <span class="current-module">
+            {{ page === 'clubs' ? 'CLUB DIRECTORY' :
+               page === 'formations' ? 'TRAINING DIRECTORY' :
+               'STUDENT DIRECTORY' }}
+          </span>
+        </div>
+
+      </div>
+
+      <div class="management-content">
+
+        <app-clubs-page
+          *ngIf="page === 'clubs'"
+          (countChanged)="clubCount = $event" />
+
+        <app-formations-page
+          *ngIf="page === 'formations'"
+          (countChanged)="formationCount = $event" />
+
+        <app-students-page
+          *ngIf="page === 'students'"
+          (countChanged)="studentCount = $event" />
+
+      </div>
+
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="campus-footer">
+      <div class="footer-brand">
+        CLUBSPACE <span>·</span> ISI KEF
+      </div>
+
+      <div class="footer-status">
+        <span class="system-dot"></span>
+        CONNECTED TO API
+      </div>
+
+      <div class="footer-copy">
+        CAMPUS MANAGEMENT SYSTEM
+      </div>
+    </footer>
+
+  </main>
+
+</div>

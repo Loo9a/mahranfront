@@ -1,0 +1,17 @@
+<section class="content">
+  <div class="heading-row"><div><div class="eyebrow">ISI · ADMINISTRATION</div><h1>Étudiants</h1><p class="subtitle">Gérez les étudiants, leur club et leur formation.</p></div><button class="primary" (click)="openCreate()" [disabled]="clubs.length === 0 || formations.length === 0"><span class="plus">＋</span> Ajouter un étudiant</button></div>
+  <div class="stats-grid">
+    <article class="stat-card"><div class="stat-icon purple">♙</div><div><span>Étudiants inscrits</span><strong>{{ total }}</strong></div><div class="stat-note">Dans votre espace</div></article>
+    <article class="stat-card"><div class="stat-icon blue">◉</div><div><span>Clubs</span><strong>{{ clubs.length }}</strong></div><div class="stat-note">Clubs disponibles</div></article>
+    <article class="stat-card"><div class="stat-icon green">↗</div><div><span>Dernière mise à jour</span><strong class="date-stat">{{ today }}</strong></div><div class="stat-note">Synchronisé avec l’API</div></article>
+  </div>
+  <div class="toolbar"><div><h2>Tous les étudiants</h2><span class="row-count">{{ displayedTotal }} résultat{{ displayedTotal > 1 ? 's' : '' }}</span></div><div class="toolbar-right"><label class="search"><span>⌕</span><input [(ngModel)]="search" (ngModelChange)="onSearch()" placeholder="Nom, e-mail, club…" /></label><select class="select" [(ngModel)]="pageSize" (ngModelChange)="onPageSizeChange()"><option [ngValue]="5">5 par page</option><option [ngValue]="10">10 par page</option><option [ngValue]="20">20 par page</option></select></div></div>
+  <div class="table-wrap" *ngIf="!loading; else loadingState"><table><thead><tr><th>ÉTUDIANT</th><th>E-MAIL</th><th>CLUB</th><th>FORMATION</th><th></th></tr></thead><tbody>
+    <tr *ngFor="let student of displayedStudents"><td><div class="person-cell"><span class="person-avatar" [attr.data-tone]="student.id % 5">{{ initials(student) }}</span><span><b>{{ student.firstName }} {{ student.lastName }}</b><small>Étudiant #{{ student.id }}</small></span></div></td><td class="muted">{{ student.email }}</td><td><span class="club-pill">{{ student.club.name }}</span></td><td><span class="theme-pill">{{ student.formation.theme }}</span></td><td><div class="row-actions"><button title="Modifier" (click)="openEdit(student)">✎</button><button title="Supprimer" (click)="delete(student)">⌫</button></div></td></tr>
+    <tr *ngIf="displayedStudents.length === 0"><td colspan="5" class="empty"><span>♙</span><b>Aucun étudiant trouvé</b><small>Ajoutez un étudiant ou modifiez votre recherche.</small></td></tr>
+  </tbody></table><app-pagination [page]="page" [pageSize]="pageSize" [total]="displayedTotal" (pageChange)="changePage($event)" /></div>
+  <ng-template #loadingState><div class="loading"><span class="spinner"></span>Chargement des étudiants…</div></ng-template>
+  <div class="empty-note" *ngIf="!loading && (clubs.length === 0 || formations.length === 0)">Ajoutez au moins un club et une formation avant d’inscrire un étudiant.</div>
+  <div class="toast" *ngIf="notice" [class.error]="isError">{{ notice }}<button (click)="notice = ''">×</button></div>
+  <app-student-form *ngIf="formOpen" [student]="editingStudent" [clubs]="clubs" [formations]="formations" [saving]="saving" [errorMessage]="formError" (submitted)="save($event)" (cancelled)="closeForm()" />
+</section>

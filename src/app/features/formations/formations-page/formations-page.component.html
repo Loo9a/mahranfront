@@ -1,0 +1,16 @@
+<section class="content">
+  <div class="heading-row"><div><div class="eyebrow">ISI · ADMINISTRATION</div><h1>Formations</h1><p class="subtitle">Organisez les formations et leurs clubs associés.</p></div><button class="primary" (click)="openCreate()"><span class="plus">＋</span> Nouvelle formation</button></div>
+  <div class="stats-grid">
+    <article class="stat-card"><div class="stat-icon purple">▦</div><div><span>Formations au total</span><strong>{{ total }}</strong></div><div class="stat-note">Dans votre espace</div></article>
+    <article class="stat-card"><div class="stat-icon blue">◉</div><div><span>Clubs partenaires</span><strong>{{ clubs.length }}</strong></div><div class="stat-note">Données à jour</div></article>
+    <article class="stat-card"><div class="stat-icon green">↗</div><div><span>Dernière mise à jour</span><strong class="date-stat">{{ today }}</strong></div><div class="stat-note">Synchronisé avec l’API</div></article>
+  </div>
+  <div class="toolbar"><div><h2>Toutes les formations</h2><span class="row-count">{{ displayedTotal }} résultat{{ displayedTotal > 1 ? 's' : '' }}</span></div><div class="toolbar-right"><label class="search"><span>⌕</span><input [(ngModel)]="search" (ngModelChange)="onSearch()" placeholder="Rechercher..." /></label><select class="select" [(ngModel)]="pageSize" (ngModelChange)="onPageSizeChange()"><option [ngValue]="5">5 par page</option><option [ngValue]="10">10 par page</option><option [ngValue]="20">20 par page</option></select></div></div>
+  <div class="table-wrap" *ngIf="!loading; else loadingState"><table><thead><tr><th>FORMATION</th><th>THÈME</th><th>CLUB ASSOCIÉ</th><th>IDENTIFIANT</th><th></th></tr></thead><tbody>
+    <tr *ngFor="let formation of displayedFormations"><td><div class="club-cell"><span class="formation-icon">▦</span><span><b>Formation {{ themeLabel(formation.theme) }}</b><small>Parcours de formation</small></span></div></td><td><span class="theme-pill">{{ themeLabel(formation.theme) }}</span></td><td><span class="club-link"><span class="mini-dot"></span>{{ formation.club?.name || 'Club supprimé' }}</span></td><td class="muted">#{{ formation.id }}</td><td><div class="row-actions"><button title="Modifier" (click)="openEdit(formation)">✎</button><button title="Supprimer" (click)="delete(formation)">⌫</button></div></td></tr>
+    <tr *ngIf="displayedFormations.length === 0"><td colspan="5" class="empty"><span>▦</span><b>Aucune formation trouvée</b><small>Créez une formation ou modifiez votre recherche.</small></td></tr>
+  </tbody></table><app-pagination [page]="page" [pageSize]="pageSize" [total]="displayedTotal" (pageChange)="changePage($event)" /></div>
+  <ng-template #loadingState><div class="loading"><span class="spinner"></span>Chargement des formations…</div></ng-template>
+  <div class="toast" *ngIf="notice" [class.error]="isError">{{ notice }}<button (click)="notice = ''">×</button></div>
+  <app-formation-form *ngIf="formOpen" [formation]="editingFormation" [clubs]="clubs" [saving]="saving" [errorMessage]="formError" (submitted)="save($event)" (cancelled)="closeForm()" />
+</section>

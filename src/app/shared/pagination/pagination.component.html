@@ -1,0 +1,8 @@
+<div class="pagination">
+  <span>Affichage de <b>{{ start }}</b> à <b>{{ end }}</b> sur <b>{{ total }}</b></span>
+  <div class="pages">
+    <button [disabled]="page === 0" aria-label="Page précédente" (click)="pageChange.emit(page - 1)">‹</button>
+    <button class="page-current" aria-current="page">{{ page + 1 }}</button>
+    <button [disabled]="page >= totalPages - 1" aria-label="Page suivante" (click)="pageChange.emit(page + 1)">›</button>
+  </div>
+</div>

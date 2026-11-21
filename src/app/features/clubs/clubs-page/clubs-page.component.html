@@ -1,0 +1,16 @@
+<section class="content">
+  <div class="heading-row"><div><div class="eyebrow">ISI · ADMINISTRATION</div><h1>Clubs</h1><p class="subtitle">Gérez les clubs et leurs informations.</p></div><button class="primary" (click)="openCreate()"><span class="plus">＋</span> Nouveau club</button></div>
+  <div class="stats-grid">
+    <article class="stat-card"><div class="stat-icon purple">◉</div><div><span>Clubs enregistrés</span><strong>{{ clubs.length }}</strong></div><div class="stat-note">Dans votre espace</div></article>
+    <article class="stat-card"><div class="stat-icon blue">▦</div><div><span>Formations actives</span><strong>{{ formations.length }}</strong></div><div class="stat-note">Données à jour</div></article>
+    <article class="stat-card"><div class="stat-icon green">↗</div><div><span>Dernière mise à jour</span><strong class="date-stat">{{ today }}</strong></div><div class="stat-note">Synchronisé avec l’API</div></article>
+  </div>
+  <div class="toolbar"><div><h2>Tous les clubs</h2><span class="row-count">{{ filteredClubs.length }} résultat{{ filteredClubs.length > 1 ? 's' : '' }}</span></div><div class="toolbar-right"><label class="search"><span>⌕</span><input [(ngModel)]="search" (ngModelChange)="onSearch()" placeholder="Rechercher..." /></label><select class="select" [(ngModel)]="pageSize" (ngModelChange)="onPageSizeChange()"><option [ngValue]="5">5 par page</option><option [ngValue]="10">10 par page</option><option [ngValue]="20">20 par page</option></select></div></div>
+  <div class="table-wrap" *ngIf="!loading; else loadingState"><table><thead><tr><th>CLUB</th><th>DESCRIPTION</th><th>FORMATIONS</th><th>DATE DE CRÉATION</th><th></th></tr></thead><tbody>
+    <tr *ngFor="let club of visibleClubs"><td><div class="club-cell"><span class="club-avatar" [attr.data-tone]="club.id % 5">{{ initials(club.name) }}</span><span><b>{{ club.name }}</b><small>Club #{{ club.id }}</small></span></div></td><td class="description">{{ club.description }}</td><td><span class="badge">{{ countFormations(club.id) }} formation{{ countFormations(club.id) > 1 ? 's' : '' }}</span></td><td class="muted">{{ club.createDate ? (club.createDate | date:'dd MMM yyyy') : '—' }}</td><td><div class="row-actions"><button title="Modifier" (click)="openEdit(club)">✎</button><button title="Supprimer" (click)="delete(club)">⌫</button></div></td></tr>
+    <tr *ngIf="visibleClubs.length === 0"><td colspan="5" class="empty"><span>◉</span><b>Aucun club trouvé</b><small>Créez un club ou modifiez votre recherche.</small></td></tr>
+  </tbody></table><app-pagination [page]="page" [pageSize]="pageSize" [total]="filteredClubs.length" (pageChange)="page = $event" /></div>
+  <ng-template #loadingState><div class="loading"><span class="spinner"></span>Chargement des clubs…</div></ng-template>
+  <div class="toast" *ngIf="notice" [class.error]="isError">{{ notice }}<button (click)="notice = ''">×</button></div>
+  <app-club-form *ngIf="formOpen" [club]="editingClub" [saving]="saving" [errorMessage]="formError" (submitted)="save($event)" (cancelled)="closeForm()" />
+</section>
