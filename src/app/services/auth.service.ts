@@ -1,45 +1,143 @@
 import { HttpClient } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';
-import { ApiResponse } from '../models/api-response.model';
+import { AuthUser, JwtResponse, LoginRequest, MessageResponse, SignupRequest } from '../models/auth.model';
 import { API_BASE_URL } from './api-config';
 
-export interface LoginValue { username: string; password: string; }
-export interface RegisterValue { username: string; email: string; password: string; }
+export type LoginValue = LoginRequest;
+export type RegisterValue = SignupRequest;
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
-  private readonly endpoint = `${API_BASE_URL}/auth`;
-  private readonly key = 'token';
+  private readonly endpoint = `${API_BASE_URL}/api/auth`;
+  private readonly tokenKey = 'token';
+  private readonly userKey = 'currentUser';
 
-  readonly token = signal<string | null>(localStorage.getItem(this.key));
+  readonly token = signal<string | null>(this.getStoredToken());
+  readonly currentUser = signal<AuthUser | null>(this.getStoredUser());
   readonly isLoggedIn = computed(() => !!this.token());
 
-  login(value: LoginValue): Observable<ApiResponse<any>> {
-    return this.http
-      .post<ApiResponse<any>>(`${this.endpoint}/login`, value)
-      .pipe(tap((res) => this.save(res)));
+  readonly modalOpen = signal<boolean>(false);
+  readonly modalTab = signal<'login' | 'signup'>('login');
+
+  // Role permissions helpers
+  hasRole(role: string): boolean {
+    const roles = this.currentUser()?.roles ?? [];
+    const cleanRole = role.toUpperCase();
+    const withPrefix = cleanRole.startsWith('ROLE_') ? cleanRole : `ROLE_${cleanRole}`;
+    const withoutPrefix = cleanRole.startsWith('ROLE_') ? cleanRole.substring(5) : cleanRole;
+    return roles.some((r) => r.toUpperCase() === withPrefix || r.toUpperCase() === withoutPrefix);
   }
 
-  register(value: RegisterValue): Observable<ApiResponse<any>> {
+  readonly isAdmin = computed(() => this.hasRole('ROLE_ADMIN'));
+  readonly isManager = computed(() => this.hasRole('ROLE_MANAGER'));
+  readonly isSecretaire = computed(() => this.hasRole('ROLE_SECRETAIRE'));
+  readonly isUserOnly = computed(() => !this.isAdmin() && !this.isManager() && !this.isSecretaire());
+
+  // Domain access permissions
+  readonly canManageClubs = computed(() => this.isAdmin() || this.isManager());
+  readonly canDeleteClubs = computed(() => this.isAdmin());
+
+  readonly canManageFormations = computed(() => this.isAdmin() || this.isManager());
+  readonly canDeleteFormations = computed(() => this.isAdmin() || this.isManager());
+
+  readonly canManageStudents = computed(() => this.isAdmin() || this.isSecretaire());
+  readonly canDeleteStudents = computed(() => this.isAdmin() || this.isSecretaire());
+
+  // Visual label & color theme for user's primary role
+  readonly primaryRoleLabel = computed(() => {
+    if (this.isAdmin()) return 'Administrateur';
+    if (this.isManager()) return 'Responsable (Clubs & Formations)';
+    if (this.isSecretaire()) return 'Secrétariat (Étudiants)';
+    return 'Étudiant / Membre';
+  });
+
+  readonly primaryRoleBadge = computed(() => {
+    if (this.isAdmin()) return 'ADMIN';
+    if (this.isManager()) return 'MANAGER';
+    if (this.isSecretaire()) return 'SECRÉTAIRE';
+    return 'MEMBRE';
+  });
+
+  readonly primaryRoleClass = computed(() => {
+    if (this.isAdmin()) return 'role-admin';
+    if (this.isManager()) return 'role-manager';
+    if (this.isSecretaire()) return 'role-secretaire';
+    return 'role-user';
+  });
+
+  private getStoredToken(): string | null {
+    try {
+      return localStorage.getItem(this.tokenKey);
+    } catch {
+      return null;
+    }
+  }
+
+  private getStoredUser(): AuthUser | null {
+    try {
+      const data = localStorage.getItem(this.userKey);
+      return data ? (JSON.parse(data) as AuthUser) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  login(credentials: LoginRequest): Observable<JwtResponse> {
     return this.http
-      .post<ApiResponse<any>>(`${this.endpoint}/register`, value)
-      .pipe(tap((res) => this.save(res)));
+      .post<JwtResponse>(`${this.endpoint}/signin`, credentials)
+      .pipe(tap((res) => this.handleAuthSuccess(res)));
+  }
+
+  signup(data: SignupRequest): Observable<MessageResponse> {
+    return this.http.post<MessageResponse>(`${this.endpoint}/signup`, data);
+  }
+
+  register(data: SignupRequest): Observable<MessageResponse> {
+    return this.signup(data);
   }
 
   logout(): void {
-    localStorage.removeItem(this.key);
+    try {
+      localStorage.removeItem(this.tokenKey);
+      localStorage.removeItem(this.userKey);
+    } catch {}
     this.token.set(null);
+    this.currentUser.set(null);
   }
 
-  /** Cherche le token à la racine ou dans `data`, quel que soit son nom */
-  private save(res: any): void {
-    const src = res?.data ?? res;
-    const t = src?.token ?? src?.accessToken ?? src?.jwt ?? res?.token;
-    if (typeof t === 'string' && t) {
-      localStorage.setItem(this.key, t);
-      this.token.set(t);
+  openLogin(): void {
+    this.modalTab.set('login');
+    this.modalOpen.set(true);
+  }
+
+  openSignup(): void {
+    this.modalTab.set('signup');
+    this.modalOpen.set(true);
+  }
+
+  closeModal(): void {
+    this.modalOpen.set(false);
+  }
+
+  private handleAuthSuccess(res: JwtResponse): void {
+    if (res?.token) {
+      const user: AuthUser = {
+        id: res.id,
+        username: res.username,
+        email: res.email,
+        roles: res.roles ?? ['ROLE_USER'],
+      };
+
+      try {
+        localStorage.setItem(this.tokenKey, res.token);
+        localStorage.setItem(this.userKey, JSON.stringify(user));
+      } catch {}
+
+      this.token.set(res.token);
+      this.currentUser.set(user);
+      this.closeModal();
     }
   }
 }

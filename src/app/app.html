@@ -1,149 +1,253 @@
+<div class="saas-shell" [class.dark-theme]="dark" [class.sidebar-collapsed]="collapsed">
 
-<div class="campus-app">
+  <!-- MOBILE OVERLAY -->
+  <div class="mobile-overlay" *ngIf="menuOpen" (click)="menuOpen = false"></div>
 
-  <!-- TOP NAVIGATION -->
-  <header class="campus-header">
+  <!-- SIDEBAR -->
+  <aside class="saas-sidebar" [class.open]="menuOpen">
 
-    <div class="identity">
-      <div class="identity-symbol">C</div>
-      <div class="identity-text">
-        <strong>CLUB<span>SPACE</span></strong>
-        <small>ISI KEF · CAMPUS</small>
+    <!-- FLOATING COLLAPSE TOGGLE (DESKTOP) -->
+    <button
+      type="button"
+      class="sidebar-edge-toggle"
+      (click)="toggleSidebar()"
+      [title]="collapsed ? 'Déplier le menu' : 'Réduire le menu'"
+      aria-label="Basculer le menu">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline *ngIf="!collapsed" points="15 18 9 12 15 6"></polyline>
+        <polyline *ngIf="collapsed" points="9 18 15 12 9 6"></polyline>
+      </svg>
+    </button>
+
+    <!-- BRAND -->
+    <div class="sidebar-top">
+      <div class="brand-block">
+        <div class="brand-logo">C</div>
+        <div class="brand-text" *ngIf="!collapsed">
+          <strong>CLUB<span>SPACE</span></strong>
+          <small>ISI KEF · CAMPUS</small>
+        </div>
       </div>
     </div>
 
-    <nav class="main-navigation">
-      <button
-        [class.selected]="page === 'clubs'"
-        (click)="selectPage('clubs')">
-        Clubs
-      </button>
+    <!-- NAVIGATION -->
+    <div class="sidebar-body">
+      <div class="sidebar-section-label" *ngIf="!collapsed">Espace de gestion</div>
 
-      <button
-        [class.selected]="page === 'formations'"
-        (click)="selectPage('formations')">
-        Formations
-      </button>
+      <nav class="sidebar-nav">
+        <button
+          type="button"
+          class="nav-item"
+          [class.active]="page === 'clubs'"
+          (click)="selectPage('clubs')"
+          title="Clubs">
+          <span class="nav-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+              <circle cx="9" cy="7" r="4"></circle>
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+          </span>
+          <span class="nav-label" *ngIf="!collapsed">Clubs</span>
+          <span class="nav-count" *ngIf="!collapsed && authService.isLoggedIn()">{{ clubCount }}</span>
+        </button>
 
-      <button
-        [class.selected]="page === 'students'"
-        (click)="selectPage('students')">
-        Étudiants
-      </button>
-    </nav>
+        <button
+          type="button"
+          class="nav-item"
+          [class.active]="page === 'formations'"
+          (click)="selectPage('formations')"
+          title="Formations">
+          <span class="nav-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+              <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+            </svg>
+          </span>
+          <span class="nav-label" *ngIf="!collapsed">Formations</span>
+          <span class="nav-count" *ngIf="!collapsed && authService.isLoggedIn()">{{ formationCount }}</span>
+        </button>
 
-    <div class="header-right">
-      <div class="system-label">
-        <span class="system-dot"></span>
-        SYSTEM ONLINE
-      </div>
-      <div class="user-chip">
-        <span class="user-letter">A</span>
-        <span>Admin</span>
-      </div>
+        <button
+          type="button"
+          class="nav-item"
+          [class.active]="page === 'students'"
+          (click)="selectPage('students')"
+          title="Étudiants">
+          <span class="nav-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
+              <path d="M6 12v5c3 3 9 3 12 0v-5"></path>
+            </svg>
+          </span>
+          <span class="nav-label" *ngIf="!collapsed">Étudiants</span>
+          <span class="nav-count" *ngIf="!collapsed && authService.isLoggedIn()">{{ studentCount }}</span>
+        </button>
+      </nav>
     </div>
 
-  </header>
-
-  <!-- MAIN -->
-  <main class="campus-main">
-
-    <!-- INTRODUCTION -->
-    <section class="intro-section">
-
-      <div class="intro-left">
-        <span class="overline">
-          <span class="overline-line"></span>
-          UNIVERSITÉ · MANAGEMENT
-        </span>
-
-        <h1>
-          Le campus.<br/>
-          <span>En mouvement.</span>
-        </h1>
-
-        <p>
-          L'espace central pour organiser la vie associative,
-          les formations et les membres de l'ISI Kef.
+    <!-- ROLE & WORKSPACE SUMMARY -->
+    <div class="sidebar-bottom">
+      <div class="sidebar-workspace-card" *ngIf="!collapsed">
+        <div class="workspace-status">
+          <span class="status-dot" [class.offline]="!authService.isLoggedIn()"></span>
+          <span>{{ authService.isLoggedIn() ? 'API Connectée' : 'Mode hors ligne' }}</span>
+        </div>
+        <p *ngIf="authService.isLoggedIn()">
+          Rôle : <strong>{{ authService.primaryRoleLabel() }}</strong>
+        </p>
+        <p *ngIf="!authService.isLoggedIn()">
+          Connectez-vous pour gérer le campus.
         </p>
       </div>
 
-      <div class="intro-right">
-        <div class="date-block">
-          <span class="date-label">PLATEFORME DE GESTION</span>
-          <span class="date-value">ISI KEF</span>
-          <span class="date-caption">Student Life & Organization</span>
-        </div>
+      <!-- SIDEBAR FOOTER USER -->
+      <div class="sidebar-footer">
+        <ng-container *ngIf="authService.currentUser() as user; else guestSidebar">
+          <div class="sidebar-user" [title]="user.email">
+            <div class="sidebar-avatar">{{ user.username.charAt(0).toUpperCase() }}</div>
+            <div class="sidebar-user-info" *ngIf="!collapsed">
+              <strong>{{ user.username }}</strong>
+              <small>{{ authService.primaryRoleBadge() }}</small>
+            </div>
+            <button
+              type="button"
+              class="sidebar-logout-icon"
+              (click)="logout()"
+              title="Se déconnecter"
+              aria-label="Se déconnecter">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                <polyline points="16 17 21 12 16 7"></polyline>
+                <line x1="21" y1="12" x2="9" y2="12"></line>
+              </svg>
+            </button>
+          </div>
+        </ng-container>
+
+        <ng-template #guestSidebar>
+          <button type="button" class="sidebar-login-btn" (click)="openLogin()" title="Se connecter">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path>
+              <polyline points="10 17 15 12 10 7"></polyline>
+              <line x1="15" y1="12" x2="3" y2="12"></line>
+            </svg>
+            <span *ngIf="!collapsed">Se connecter</span>
+          </button>
+        </ng-template>
       </div>
+    </div>
+  </aside>
 
-    </section>
+  <!-- MAIN AREA -->
+  <div class="saas-main-wrap">
 
-    <!-- OVERVIEW STRIP -->
-    <section class="overview-strip">
-
-      <div class="overview-item">
-        <span class="overview-number">{{ clubCount }}</span>
-        <div class="overview-meta">
-          <span class="overview-title">Clubs</span>
-          <span class="overview-description">Vie associative</span>
-        </div>
-        <span class="overview-symbol">↗</span>
-      </div>
-
-      <div class="overview-item">
-        <span class="overview-number">{{ formationCount }}</span>
-        <div class="overview-meta">
-          <span class="overview-title">Formations</span>
-          <span class="overview-description">Activités pédagogiques</span>
-        </div>
-        <span class="overview-symbol">↗</span>
-      </div>
-
-      <div class="overview-item">
-        <span class="overview-number">{{ studentCount }}</span>
-        <div class="overview-meta">
-          <span class="overview-title">Étudiants</span>
-          <span class="overview-description">Membres inscrits</span>
-        </div>
-        <span class="overview-symbol">↗</span>
-      </div>
-
-    </section>
-
-    <!-- CURRENT SECTION -->
-    <section class="management-section">
-
-      <div class="management-heading">
-
-        <div class="heading-left">
-          <span class="section-number">
-            0{{ page === 'clubs' ? '1' :
-                page === 'formations' ? '2' : '3' }}
+    <!-- TOPBAR -->
+    <header class="saas-topbar">
+      <div class="topbar-left">
+        <button
+          type="button"
+          class="mobile-menu-btn"
+          (click)="toggleMobileMenu()"
+          aria-label="Ouvrir le menu">
+          ☰
+        </button>
+        <div class="topbar-breadcrumb">
+          <span class="crumb-root">ISI Kef</span>
+          <span class="crumb-sep">/</span>
+          <span class="crumb-current">
+            {{ page === 'clubs' ? 'Clubs' : page === 'formations' ? 'Formations' : 'Étudiants' }}
           </span>
+        </div>
+      </div>
 
-          <div class="heading-text">
-            <span class="heading-label">ESPACE DE TRAVAIL</span>
+      <div class="topbar-right">
+        <div class="status-chip">
+          <span class="status-dot" [class.offline]="!authService.isLoggedIn()"></span>
+          <span>{{ authService.isLoggedIn() ? 'SYSTEM ONLINE' : 'NON CONNECTÉ' }}</span>
+        </div>
 
-            <h2>
-              {{ page === 'clubs' ? 'Explorer les clubs' :
-                 page === 'formations' ? 'Explorer les formations' :
-                 'Explorer les étudiants' }}
-            </h2>
+        <button
+          type="button"
+          class="theme-toggle-btn"
+          (click)="toggleDark()"
+          [title]="dark ? 'Passer au mode clair' : 'Passer au mode sombre'"
+          aria-label="Changer le thème">
+          {{ dark ? '☀' : '☾' }}
+        </button>
+
+        <ng-container *ngIf="authService.currentUser() as user; else topbarGuest">
+          <div class="topbar-user-pill" [title]="user.email">
+            <span class="topbar-avatar">{{ user.username.charAt(0).toUpperCase() }}</span>
+            <span class="topbar-username">{{ user.username }}</span>
+            <span class="role-badge" [ngClass]="authService.primaryRoleClass()">
+              {{ authService.primaryRoleBadge() }}
+            </span>
+          </div>
+          <button type="button" class="topbar-btn ghost" (click)="logout()">
+            Déconnexion
+          </button>
+        </ng-container>
+
+        <ng-template #topbarGuest>
+          <button type="button" class="topbar-btn ghost" (click)="openLogin()">
+            Connexion
+          </button>
+          <button type="button" class="topbar-btn accent" (click)="openSignup()">
+            S'inscrire
+          </button>
+        </ng-template>
+      </div>
+    </header>
+
+    <!-- CONTENT -->
+    <main class="saas-content">
+
+      <!-- LOCKED / WELCOME STATE WHEN NOT LOGGED IN -->
+      <section class="guest-hero-card" *ngIf="!authService.isLoggedIn()">
+        <div class="guest-hero-badge">PLATEFORME DE GESTION · ISI KEF</div>
+        <h1>Organisez la vie associative du campus avec clarté.</h1>
+        <p>
+          Centralisez vos clubs, suivez les parcours de formation et gérez les inscriptions
+          étudiantes dans un espace sécurisé avec contrôle d'accès par rôle.
+        </p>
+
+        <div class="guest-hero-actions">
+          <button type="button" class="saas-btn-primary" (click)="openLogin()">
+            Se connecter à l'espace
+          </button>
+          <button type="button" class="saas-btn-secondary" (click)="openSignup()">
+            Créer un compte membre
+          </button>
+        </div>
+
+        <div class="guest-roles-grid">
+          <div class="guest-role-card">
+            <span class="role-badge role-admin">ADMIN</span>
+            <h4>Administration</h4>
+            <p>Contrôle complet sur les clubs, formations et étudiants.</p>
+          </div>
+          <div class="guest-role-card">
+            <span class="role-badge role-manager">MANAGER</span>
+            <h4>Responsable</h4>
+            <p>Création et gestion des clubs et programmes de formation.</p>
+          </div>
+          <div class="guest-role-card">
+            <span class="role-badge role-secretaire">SECRÉTAIRE</span>
+            <h4>Secrétariat</h4>
+            <p>Inscription, modification et suivi des dossiers étudiants.</p>
+          </div>
+          <div class="guest-role-card">
+            <span class="role-badge role-user">MEMBRE</span>
+            <h4>Étudiant</h4>
+            <p>Consultation des clubs, formations et annuaire campus.</p>
           </div>
         </div>
+      </section>
 
-        <div class="heading-right">
-          <span class="current-module">
-            {{ page === 'clubs' ? 'CLUB DIRECTORY' :
-               page === 'formations' ? 'TRAINING DIRECTORY' :
-               'STUDENT DIRECTORY' }}
-          </span>
-        </div>
-
-      </div>
-
-      <div class="management-content">
-
+      <!-- AUTHENTICATED WORKSPACE -->
+      <div class="workspace-view" *ngIf="authService.isLoggedIn()">
         <app-clubs-page
           *ngIf="page === 'clubs'"
           (countChanged)="clubCount = $event" />
@@ -155,27 +259,20 @@
         <app-students-page
           *ngIf="page === 'students'"
           (countChanged)="studentCount = $event" />
-
       </div>
 
-    </section>
+    </main>
 
     <!-- FOOTER -->
-    <footer class="campus-footer">
-      <div class="footer-brand">
-        CLUBSPACE <span>·</span> ISI KEF
-      </div>
-
-      <div class="footer-status">
-        <span class="system-dot"></span>
-        CONNECTED TO API
-      </div>
-
-      <div class="footer-copy">
-        CAMPUS MANAGEMENT SYSTEM
-      </div>
+    <footer class="saas-footer">
+      <span>CLUBSPACE · ISI KEF</span>
+      <span>CAMPUS MANAGEMENT SYSTEM</span>
     </footer>
+  </div>
 
-  </main>
+  <!-- AUTH MODAL -->
+  <app-auth-modal
+    *ngIf="authService.modalOpen()"
+    (loggedIn)="onAuthSuccess()" />
 
 </div>

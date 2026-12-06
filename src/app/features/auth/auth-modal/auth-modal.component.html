@@ -1,0 +1,203 @@
+<div class="auth-backdrop" (click)="close()">
+  <div class="auth-dialog" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+
+    <!-- HEADER -->
+    <header class="auth-head">
+      <div class="auth-brand">
+        <div class="auth-symbol">C</div>
+        <div>
+          <span class="auth-eyebrow">ISI KEF · ESPACE MEMBRES</span>
+          <h2 class="auth-title">
+            {{ activeTab === 'login' ? 'Connexion à ClubSpace' : 'Créer un nouveau compte' }}
+          </h2>
+        </div>
+      </div>
+      <button class="auth-close-btn" type="button" aria-label="Fermer" (click)="close()">×</button>
+    </header>
+
+    <!-- TABS SWITCH -->
+    <div class="auth-tabs">
+      <button
+        type="button"
+        class="auth-tab-btn"
+        [class.active]="activeTab === 'login'"
+        (click)="setTab('login')">
+        Se connecter
+      </button>
+      <button
+        type="button"
+        class="auth-tab-btn"
+        [class.active]="activeTab === 'signup'"
+        (click)="setTab('signup')">
+        S'inscrire
+      </button>
+    </div>
+
+    <!-- NOTICES -->
+    <div class="auth-alert success" *ngIf="successMessage">
+      <span class="alert-icon">✓</span>
+      <span>{{ successMessage }}</span>
+    </div>
+
+    <div class="auth-alert error" *ngIf="errorMessage">
+      <span class="alert-icon">⚠</span>
+      <span>{{ errorMessage }}</span>
+    </div>
+
+    <!-- LOGIN FORM -->
+    <form *ngIf="activeTab === 'login'" class="auth-form" (ngSubmit)="onLogin()">
+      <!-- DEMO ROLES SELECTOR -->
+      <div class="demo-accounts-box">
+        <span class="demo-title">Connexion rapide par rôle :</span>
+        <div class="demo-pills">
+          <button type="button" class="demo-pill" (click)="selectDemoAccount('admin')" title="Accès total : Clubs, Formations, Étudiants">
+            👑 Admin
+          </button>
+          <button type="button" class="demo-pill" (click)="selectDemoAccount('manager')" title="Gestion : Clubs & Formations">
+            🏢 Manager
+          </button>
+          <button type="button" class="demo-pill" (click)="selectDemoAccount('secretaire')" title="Gestion : Étudiants">
+            📝 Secrétaire
+          </button>
+          <button type="button" class="demo-pill" (click)="selectDemoAccount('etudiant')" title="Lecture seule">
+            🎓 Étudiant
+          </button>
+        </div>
+      </div>
+
+      <div class="form-field">
+        <label for="login-username">Nom d'utilisateur</label>
+        <div class="input-wrap">
+          <input
+            id="login-username"
+            name="username"
+            type="text"
+            autocomplete="username"
+            [(ngModel)]="loginForm.username"
+            placeholder="Ex. farouk"
+            required
+            [disabled]="loading" />
+        </div>
+      </div>
+
+      <div class="form-field">
+        <label for="login-password">Mot de passe</label>
+        <div class="input-wrap password-wrap">
+          <input
+            id="login-password"
+            name="password"
+            [type]="showPassword ? 'text' : 'password'"
+            autocomplete="current-password"
+            [(ngModel)]="loginForm.password"
+            placeholder="••••••••"
+            required
+            [disabled]="loading" />
+          <button
+            type="button"
+            class="toggle-pwd-btn"
+            (click)="togglePasswordVisibility()"
+            [attr.aria-label]="showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'">
+            {{ showPassword ? 'Masquer' : 'Afficher' }}
+          </button>
+        </div>
+      </div>
+
+      <div class="auth-actions">
+        <button
+          type="submit"
+          class="auth-submit-btn primary"
+          [disabled]="loading || !loginForm.username || !loginForm.password">
+          <span *ngIf="!loading">Se connecter</span>
+          <span *ngIf="loading" class="btn-spinner">Connexion en cours…</span>
+        </button>
+      </div>
+
+      <footer class="auth-switch-footer">
+        <span>Vous n'avez pas encore de compte ?</span>
+        <button type="button" class="switch-link" (click)="setTab('signup')">
+          Inscrivez-vous ici
+        </button>
+      </footer>
+    </form>
+
+    <!-- SIGNUP FORM -->
+    <form *ngIf="activeTab === 'signup'" class="auth-form" (ngSubmit)="onSignup()">
+      <div class="form-field">
+        <label for="signup-username">Nom d'utilisateur <span>*</span></label>
+        <div class="input-wrap">
+          <input
+            id="signup-username"
+            name="username"
+            type="text"
+            autocomplete="username"
+            [(ngModel)]="signupForm.username"
+            placeholder="Ex. farouk"
+            maxlength="40"
+            required
+            [disabled]="loading" />
+        </div>
+      </div>
+
+      <div class="form-field">
+        <label for="signup-email">Adresse e-mail <span>*</span></label>
+        <div class="input-wrap">
+          <input
+            id="signup-email"
+            name="email"
+            type="email"
+            autocomplete="email"
+            [(ngModel)]="signupForm.email"
+            placeholder="etudiant@isikef.u-jendouba.tn"
+            maxlength="160"
+            required
+            [disabled]="loading" />
+        </div>
+      </div>
+
+      <div class="form-field">
+        <label for="signup-password">
+          Mot de passe <span>*</span>
+          <small class="label-hint">(8 caractères minimum)</small>
+        </label>
+        <div class="input-wrap password-wrap">
+          <input
+            id="signup-password"
+            name="password"
+            [type]="showPassword ? 'text' : 'password'"
+            autocomplete="new-password"
+            [(ngModel)]="signupForm.password"
+            placeholder="••••••••"
+            minlength="8"
+            maxlength="72"
+            required
+            [disabled]="loading" />
+          <button
+            type="button"
+            class="toggle-pwd-btn"
+            (click)="togglePasswordVisibility()"
+            [attr.aria-label]="showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'">
+            {{ showPassword ? 'Masquer' : 'Afficher' }}
+          </button>
+        </div>
+      </div>
+
+      <div class="auth-actions">
+        <button
+          type="submit"
+          class="auth-submit-btn primary"
+          [disabled]="loading || !signupForm.username || !signupForm.email || (signupForm.password && signupForm.password.length < 8)">
+          <span *ngIf="!loading">Créer mon compte</span>
+          <span *ngIf="loading" class="btn-spinner">Création en cours…</span>
+        </button>
+      </div>
+
+      <footer class="auth-switch-footer">
+        <span>Vous avez déjà un compte ?</span>
+        <button type="button" class="switch-link" (click)="setTab('login')">
+          Connectez-vous ici
+        </button>
+      </footer>
+    </form>
+
+  </div>
+</div>

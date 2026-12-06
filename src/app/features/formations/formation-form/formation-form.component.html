@@ -1,15 +1,35 @@
-<div class="modal-backdrop" (click)="cancelled.emit()">
-  <section class="modal" role="dialog" aria-modal="true" aria-labelledby="formation-form-title" (click)="$event.stopPropagation()">
-    <header class="modal-head">
-      <div><div class="eyebrow">{{ formation ? 'MODIFICATION' : 'NOUVELLE ENTRÉE' }}</div><h2 id="formation-form-title">{{ formation ? 'Modifier la formation' : 'Créer une formation' }}</h2></div>
-      <button class="close" type="button" aria-label="Fermer" (click)="cancelled.emit()">×</button>
+<div class="saas-modal-backdrop" (click)="cancelled.emit()">
+  <section class="saas-modal" role="dialog" aria-modal="true" aria-labelledby="formation-form-title" (click)="$event.stopPropagation()">
+    <header class="saas-modal-head">
+      <div>
+        <div class="saas-eyebrow">{{ formation ? 'MODIFICATION' : 'NOUVELLE ENTRÉE' }}</div>
+        <h2 id="formation-form-title">{{ formation ? 'Modifier la formation' : 'Créer une formation' }}</h2>
+      </div>
+      <button class="saas-modal-close" type="button" aria-label="Fermer" (click)="cancelled.emit()">×</button>
     </header>
-    <form #form="ngForm" class="modal-form" (ngSubmit)="submitted.emit(value)">
-      <label>Thème de la formation <span>*</span><select name="theme" [(ngModel)]="value.theme" required><option value="" disabled>Choisir un thème</option><option *ngFor="let theme of themes" [value]="theme">{{ themeLabel(theme) }}</option></select></label>
-      <label>Club associé <span>*</span><select name="clubId" [(ngModel)]="value.clubId" required><option [ngValue]="0" disabled>Choisir un club</option><option *ngFor="let club of clubs" [ngValue]="club.id">{{ club.name }}</option></select></label>
-      <small class="field-help" *ngIf="clubs.length === 0">Créez d’abord un club pour pouvoir ajouter une formation.</small>
-      <div class="form-error" *ngIf="errorMessage">{{ errorMessage }}</div>
-      <footer class="modal-footer"><button type="button" class="secondary" (click)="cancelled.emit()">Annuler</button><button type="submit" class="primary" [disabled]="form.invalid || !value.clubId || saving">{{ saving ? 'Enregistrement…' : formation ? 'Enregistrer les modifications' : 'Créer' }}</button></footer>
+    <form #form="ngForm" class="saas-modal-form" (ngSubmit)="submitted.emit(value)">
+      <label>
+        Thème de la formation <span>*</span>
+        <select name="theme" [(ngModel)]="value.theme" required>
+          <option value="" disabled>Choisir un thème</option>
+          <option *ngFor="let theme of themes" [value]="theme">{{ themeLabel(theme) }}</option>
+        </select>
+      </label>
+      <label>
+        Club associé <span>*</span>
+        <select name="clubId" [(ngModel)]="value.clubId" required>
+          <option [ngValue]="0" disabled>Choisir un club</option>
+          <option *ngFor="let club of clubs" [ngValue]="club.id">{{ club.name }}</option>
+        </select>
+      </label>
+      <small class="saas-field-help" *ngIf="clubs.length === 0">Créez d’abord un club pour pouvoir ajouter une formation.</small>
+      <div class="saas-form-error" *ngIf="errorMessage">{{ errorMessage }}</div>
+      <footer class="saas-modal-footer">
+        <button type="button" class="saas-btn-secondary" (click)="cancelled.emit()">Annuler</button>
+        <button type="submit" class="saas-btn-primary" [disabled]="form.invalid || !value.clubId || saving">
+          {{ saving ? 'Enregistrement…' : formation ? 'Enregistrer' : 'Créer la formation' }}
+        </button>
+      </footer>
     </form>
   </section>
 </div>

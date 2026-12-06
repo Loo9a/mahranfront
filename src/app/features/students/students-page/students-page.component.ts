@@ -7,19 +7,22 @@ import { Formation } from '../../../models/formation.model';
 import { Student, StudentFormValue } from '../../../models/student.model';
 import { apiErrorMessage } from '../../../shared/api-error';
 import { PaginationComponent } from '../../../shared/pagination/pagination.component';
+import { ConfirmModalComponent } from '../../../shared/confirm-modal/confirm-modal.component';
 import { ClubService } from '../../../services/club.service';
 import { FormationService } from '../../../services/formation.service';
 import { StudentService } from '../../../services/student.service';
+import { AuthService } from '../../../services/auth.service';
 import { StudentFormComponent } from '../student-form/student-form.component';
 
 @Component({
   selector: 'app-students-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, PaginationComponent, StudentFormComponent],
+  imports: [CommonModule, FormsModule, PaginationComponent, StudentFormComponent, ConfirmModalComponent],
   templateUrl: './students-page.component.html',
   styleUrl: './students-page.component.css',
 })
 export class StudentsPageComponent implements OnInit {
+  readonly authService = inject(AuthService);
   private readonly studentService = inject(StudentService);
   private readonly clubService = inject(ClubService);
   private readonly formationService = inject(FormationService);
@@ -37,15 +40,31 @@ export class StudentsPageComponent implements OnInit {
   formOpen = false;
   saving = false;
   editingStudent: Student | null = null;
+  deletingStudent: Student | null = null;
+  deleting = false;
   formError = '';
   notice = '';
   isError = false;
 
   ngOnInit(): void {
-    this.clubService.getAll().subscribe({ next: response => this.clubs = response.content ?? [] });
-    this.formationService.getAll().subscribe({ next: response => this.formations = response.content ?? [] });
+    this.loadDependencies();
     this.loadAll();
     this.loadPage();
+  }
+
+  loadDependencies(): void {
+    this.clubService.getAll().subscribe({
+      next: (response: any) => {
+        this.clubs = Array.isArray(response) ? response : (response?.content ?? []);
+      },
+      error: () => {},
+    });
+    this.formationService.getAll().subscribe({
+      next: (response: any) => {
+        this.formations = Array.isArray(response) ? response : (response?.content ?? []);
+      },
+      error: () => {},
+    });
   }
 
   get filteredStudents(): Student[] {
@@ -63,20 +82,32 @@ export class StudentsPageComponent implements OnInit {
   get today(): string { return new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date()); }
 
   loadAll(): void {
-    this.studentService.getAll().subscribe({ next: response => { this.allStudents = response.content ?? []; this.countChanged.emit(this.allStudents.length); } });
+    this.studentService.getAll().subscribe({
+      next: (response: any) => {
+        this.allStudents = Array.isArray(response) ? response : (response?.content ?? []);
+        this.countChanged.emit(this.allStudents.length);
+      },
+      error: () => {},
+    });
   }
   loadPage(): void {
     this.loading = true;
     this.studentService.getPage(this.page, this.pageSize).subscribe({
-      next: response => { const data = response.content; this.students = data?.data ?? []; this.total = data?.totalElements ?? 0; this.countChanged.emit(this.total); this.loading = false; },
+      next: (response: any) => {
+        const data = response?.content ?? response;
+        this.students = data?.data ?? (Array.isArray(data) ? data : []);
+        this.total = data?.totalElements ?? this.students.length;
+        this.countChanged.emit(this.total);
+        this.loading = false;
+      },
       error: error => { this.loading = false; this.showError(error); },
     });
   }
   onSearch(): void { this.page = 0; }
   onPageSizeChange(): void { this.page = 0; if (!this.search.trim()) this.loadPage(); }
   changePage(page: number): void { this.page = page; if (!this.search.trim()) this.loadPage(); }
-  openCreate(): void { this.editingStudent = null; this.formError = ''; this.formOpen = true; }
-  openEdit(student: Student): void { this.editingStudent = student; this.formError = ''; this.formOpen = true; }
+  openCreate(): void { this.loadDependencies(); this.editingStudent = null; this.formError = ''; this.formOpen = true; }
+  openEdit(student: Student): void { this.loadDependencies(); this.editingStudent = student; this.formError = ''; this.formOpen = true; }
   closeForm(): void { this.formOpen = false; this.formError = ''; }
 
   save(value: StudentFormValue): void {
@@ -91,14 +122,42 @@ export class StudentsPageComponent implements OnInit {
   }
 
   delete(student: Student): void {
-    if (!confirm(`Supprimer l’étudiant « ${student.firstName} ${student.lastName} » ?`)) return;
-    this.studentService.delete(student.id).subscribe({
-      next: () => { this.showNotice('L’étudiant a été supprimé.'); this.loadAll(); this.loadPage(); },
-      error: error => this.showError(error),
+    this.deletingStudent = student;
+  }
+
+  cancelDelete(): void {
+    this.deletingStudent = null;
+  }
+
+  confirmDelete(): void {
+    if (!this.deletingStudent) return;
+    this.deleting = true;
+    this.studentService.delete(this.deletingStudent.id).subscribe({
+      next: () => {
+        this.deleting = false;
+        this.deletingStudent = null;
+        if (this.students.length === 1 && this.page > 0) {
+          this.page--;
+        }
+        this.showNotice('L’étudiant a été supprimé.');
+        this.loadAll();
+        this.loadPage();
+      },
+      error: error => {
+        this.deleting = false;
+        this.deletingStudent = null;
+        this.showError(error);
+      },
     });
   }
 
   initials(student: Student): string { return `${student.firstName.charAt(0)}${student.lastName.charAt(0)}`.toUpperCase(); }
+  themeLabel(theme: string): string {
+    if (theme === 'HTML_CSS') return 'HTML / CSS';
+    if (theme === 'CPLUSPLUS') return 'C++';
+    if (theme === 'CSHARP') return 'C#';
+    return theme.charAt(0) + theme.slice(1).toLocaleLowerCase().replace('_', ' / ');
+  }
   private showNotice(message: string): void { this.isError = false; this.notice = message; setTimeout(() => this.notice = '', 3500); }
   private showError(error: HttpErrorResponse): void { this.isError = true; this.notice = apiErrorMessage(error); setTimeout(() => this.notice = '', 5000); }
 }

@@ -6,18 +6,21 @@ import { Club } from '../../../models/club.model';
 import { Formation, FormationFormValue } from '../../../models/formation.model';
 import { apiErrorMessage } from '../../../shared/api-error';
 import { PaginationComponent } from '../../../shared/pagination/pagination.component';
+import { ConfirmModalComponent } from '../../../shared/confirm-modal/confirm-modal.component';
 import { ClubService } from '../../../services/club.service';
 import { FormationService } from '../../../services/formation.service';
+import { AuthService } from '../../../services/auth.service';
 import { FormationFormComponent } from '../formation-form/formation-form.component';
 
 @Component({
   selector: 'app-formations-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, FormationFormComponent, PaginationComponent],
+  imports: [CommonModule, FormsModule, FormationFormComponent, PaginationComponent, ConfirmModalComponent],
   templateUrl: './formations-page.component.html',
   styleUrl: './formations-page.component.css',
 })
 export class FormationsPageComponent implements OnInit {
+  readonly authService = inject(AuthService);
   private readonly formationService = inject(FormationService);
   private readonly clubService = inject(ClubService);
   @Output() countChanged = new EventEmitter<number>();
@@ -34,14 +37,25 @@ export class FormationsPageComponent implements OnInit {
   formOpen = false;
   saving = false;
   editingFormation: Formation | null = null;
+  deletingFormation: Formation | null = null;
+  deleting = false;
   formError = '';
   notice = '';
   isError = false;
 
   ngOnInit(): void {
-    this.clubService.getAll().subscribe({ next: response => this.clubs = response.content ?? [] });
+    this.loadClubs();
     this.loadAll();
     this.loadPage();
+  }
+
+  loadClubs(): void {
+    this.clubService.getAll().subscribe({
+      next: (response: any) => {
+        this.clubs = Array.isArray(response) ? response : (response?.content ?? []);
+      },
+      error: () => {},
+    });
   }
 
   get filteredFormations(): Formation[] {
@@ -57,20 +71,33 @@ export class FormationsPageComponent implements OnInit {
   get today(): string { return new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date()); }
 
   loadAll(): void {
-    this.formationService.getAll().subscribe({ next: response => { this.allFormations = response.content ?? []; this.countChanged.emit(this.allFormations.length); } });
+    this.formationService.getAll().subscribe({
+      next: (response: any) => {
+        this.allFormations = Array.isArray(response) ? response : (response?.content ?? []);
+        this.countChanged.emit(this.allFormations.length);
+      },
+      error: () => {},
+    });
   }
   loadPage(): void {
     this.loading = true;
     this.formationService.getPage(this.page, this.pageSize).subscribe({
-      next: response => { const data = response.content; this.formations = data?.data ?? []; this.total = data?.totalElements ?? 0; this.totalPages = data?.totalPages ?? 0; this.countChanged.emit(this.total); this.loading = false; },
+      next: (response: any) => {
+        const data = response?.content ?? response;
+        this.formations = data?.data ?? (Array.isArray(data) ? data : []);
+        this.total = data?.totalElements ?? this.formations.length;
+        this.totalPages = data?.totalPages ?? 1;
+        this.countChanged.emit(this.total);
+        this.loading = false;
+      },
       error: error => { this.loading = false; this.showError(error); },
     });
   }
   onSearch(): void { this.page = 0; }
   onPageSizeChange(): void { this.page = 0; if (!this.search.trim()) this.loadPage(); }
   changePage(page: number): void { this.page = page; if (!this.search.trim()) this.loadPage(); }
-  openCreate(): void { this.editingFormation = null; this.formError = ''; this.formOpen = true; }
-  openEdit(formation: Formation): void { this.editingFormation = formation; this.formError = ''; this.formOpen = true; }
+  openCreate(): void { this.loadClubs(); this.editingFormation = null; this.formError = ''; this.formOpen = true; }
+  openEdit(formation: Formation): void { this.loadClubs(); this.editingFormation = formation; this.formError = ''; this.formOpen = true; }
   closeForm(): void { this.formOpen = false; this.formError = ''; }
 
   save(value: FormationFormValue): void {
@@ -85,10 +112,32 @@ export class FormationsPageComponent implements OnInit {
   }
 
   delete(formation: Formation): void {
-    if (!confirm(`Supprimer la formation « ${this.themeLabel(formation.theme)} » ?`)) return;
-    this.formationService.delete(formation.id).subscribe({
-      next: () => { this.showNotice('La formation a été supprimée.'); this.loadAll(); this.loadPage(); },
-      error: error => this.showError(error),
+    this.deletingFormation = formation;
+  }
+
+  cancelDelete(): void {
+    this.deletingFormation = null;
+  }
+
+  confirmDelete(): void {
+    if (!this.deletingFormation) return;
+    this.deleting = true;
+    this.formationService.delete(this.deletingFormation.id).subscribe({
+      next: () => {
+        this.deleting = false;
+        this.deletingFormation = null;
+        if (this.formations.length === 1 && this.page > 0) {
+          this.page--;
+        }
+        this.showNotice('La formation a été supprimée.');
+        this.loadAll();
+        this.loadPage();
+      },
+      error: error => {
+        this.deleting = false;
+        this.deletingFormation = null;
+        this.showError(error);
+      },
     });
   }
 

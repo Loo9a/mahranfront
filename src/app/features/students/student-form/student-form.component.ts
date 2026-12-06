@@ -44,4 +44,11 @@ export class StudentFormComponent implements OnChanges {
       this.value.formationId = 0;
     }
   }
+
+  themeLabel(theme: string): string {
+    if (theme === 'HTML_CSS') return 'HTML / CSS';
+    if (theme === 'CPLUSPLUS') return 'C++';
+    if (theme === 'CSHARP') return 'C#';
+    return theme.charAt(0) + theme.slice(1).toLocaleLowerCase().replace('_', ' / ');
+  }
 }

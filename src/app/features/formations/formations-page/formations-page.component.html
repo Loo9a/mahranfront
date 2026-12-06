@@ -1,16 +1,151 @@
-<section class="content">
-  <div class="heading-row"><div><div class="eyebrow">ISI · ADMINISTRATION</div><h1>Formations</h1><p class="subtitle">Organisez les formations et leurs clubs associés.</p></div><button class="primary" (click)="openCreate()"><span class="plus">＋</span> Nouvelle formation</button></div>
-  <div class="stats-grid">
-    <article class="stat-card"><div class="stat-icon purple">▦</div><div><span>Formations au total</span><strong>{{ total }}</strong></div><div class="stat-note">Dans votre espace</div></article>
-    <article class="stat-card"><div class="stat-icon blue">◉</div><div><span>Clubs partenaires</span><strong>{{ clubs.length }}</strong></div><div class="stat-note">Données à jour</div></article>
-    <article class="stat-card"><div class="stat-icon green">↗</div><div><span>Dernière mise à jour</span><strong class="date-stat">{{ today }}</strong></div><div class="stat-note">Synchronisé avec l’API</div></article>
+<section class="saas-page">
+  <div class="saas-page-header">
+    <div>
+      <div class="saas-eyebrow">ISI KEF · PROGRAMMES PÉDAGOGIQUES</div>
+      <h1>Formations</h1>
+      <p class="saas-subtitle">Organisez les parcours de formation et leurs clubs partenaires.</p>
+    </div>
+    <div class="header-action-wrap">
+      <button class="saas-btn-primary" (click)="openCreate()" *ngIf="authService.canManageFormations()">
+        <span>＋</span> Nouvelle formation
+      </button>
+      <div class="readonly-pill" *ngIf="!authService.canManageFormations()">
+        <span>👁</span> Mode consultation
+      </div>
+    </div>
   </div>
-  <div class="toolbar"><div><h2>Toutes les formations</h2><span class="row-count">{{ displayedTotal }} résultat{{ displayedTotal > 1 ? 's' : '' }}</span></div><div class="toolbar-right"><label class="search"><span>⌕</span><input [(ngModel)]="search" (ngModelChange)="onSearch()" placeholder="Rechercher..." /></label><select class="select" [(ngModel)]="pageSize" (ngModelChange)="onPageSizeChange()"><option [ngValue]="5">5 par page</option><option [ngValue]="10">10 par page</option><option [ngValue]="20">20 par page</option></select></div></div>
-  <div class="table-wrap" *ngIf="!loading; else loadingState"><table><thead><tr><th>FORMATION</th><th>THÈME</th><th>CLUB ASSOCIÉ</th><th>IDENTIFIANT</th><th></th></tr></thead><tbody>
-    <tr *ngFor="let formation of displayedFormations"><td><div class="club-cell"><span class="formation-icon">▦</span><span><b>Formation {{ themeLabel(formation.theme) }}</b><small>Parcours de formation</small></span></div></td><td><span class="theme-pill">{{ themeLabel(formation.theme) }}</span></td><td><span class="club-link"><span class="mini-dot"></span>{{ formation.club?.name || 'Club supprimé' }}</span></td><td class="muted">#{{ formation.id }}</td><td><div class="row-actions"><button title="Modifier" (click)="openEdit(formation)">✎</button><button title="Supprimer" (click)="delete(formation)">⌫</button></div></td></tr>
-    <tr *ngIf="displayedFormations.length === 0"><td colspan="5" class="empty"><span>▦</span><b>Aucune formation trouvée</b><small>Créez une formation ou modifiez votre recherche.</small></td></tr>
-  </tbody></table><app-pagination [page]="page" [pageSize]="pageSize" [total]="displayedTotal" (pageChange)="changePage($event)" /></div>
-  <ng-template #loadingState><div class="loading"><span class="spinner"></span>Chargement des formations…</div></ng-template>
-  <div class="toast" *ngIf="notice" [class.error]="isError">{{ notice }}<button (click)="notice = ''">×</button></div>
-  <app-formation-form *ngIf="formOpen" [formation]="editingFormation" [clubs]="clubs" [saving]="saving" [errorMessage]="formError" (submitted)="save($event)" (cancelled)="closeForm()" />
+
+  <div class="saas-stats-grid">
+    <article class="saas-stat-card">
+      <div class="saas-stat-icon emerald">▦</div>
+      <div class="saas-stat-body">
+        <span class="saas-stat-label">Formations au total</span>
+        <strong class="saas-stat-value">{{ total }}</strong>
+        <span class="saas-stat-note">Actives dans votre espace</span>
+      </div>
+    </article>
+
+    <article class="saas-stat-card">
+      <div class="saas-stat-icon gold">◉</div>
+      <div class="saas-stat-body">
+        <span class="saas-stat-label">Clubs partenaires</span>
+        <strong class="saas-stat-value">{{ clubs.length }}</strong>
+        <span class="saas-stat-note">Organisateurs associés</span>
+      </div>
+    </article>
+
+    <article class="saas-stat-card">
+      <div class="saas-stat-icon teal">↗</div>
+      <div class="saas-stat-body">
+        <span class="saas-stat-label">Dernière mise à jour</span>
+        <strong class="saas-stat-value date-stat">{{ today }}</strong>
+        <span class="saas-stat-note">Synchronisé avec l’API</span>
+      </div>
+    </article>
+  </div>
+
+  <div class="saas-card">
+    <div class="saas-toolbar">
+      <div class="saas-toolbar-title">
+        <h2>Toutes les formations</h2>
+        <span class="saas-count-pill">{{ displayedTotal }} résultat{{ displayedTotal > 1 ? 's' : '' }}</span>
+      </div>
+      <div class="saas-toolbar-controls">
+        <label class="saas-search">
+          <span>⌕</span>
+          <input [(ngModel)]="search" (ngModelChange)="onSearch()" placeholder="Thème ou club..." />
+        </label>
+        <select class="saas-select" [(ngModel)]="pageSize" (ngModelChange)="onPageSizeChange()">
+          <option [ngValue]="5">5 / page</option>
+          <option [ngValue]="10">10 / page</option>
+          <option [ngValue]="20">20 / page</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="saas-table-wrap" *ngIf="!loading; else loadingState">
+      <table class="saas-table">
+        <thead>
+          <tr>
+            <th>Formation</th>
+            <th>Thème</th>
+            <th>Club associé</th>
+            <th>Identifiant</th>
+            <th style="text-align: right;">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let formation of displayedFormations">
+            <td>
+              <div class="entity-cell">
+                <span class="formation-icon">▦</span>
+                <div class="entity-info">
+                  <b>Formation {{ themeLabel(formation.theme) }}</b>
+                  <small>Parcours certifiant</small>
+                </div>
+              </div>
+            </td>
+            <td><span class="theme-pill">{{ themeLabel(formation.theme) }}</span></td>
+            <td>
+              <span class="club-link">
+                <span class="mini-dot"></span>
+                {{ formation.club?.name || 'Club supprimé' }}
+              </span>
+            </td>
+            <td class="muted">#{{ formation.id }}</td>
+            <td>
+              <div class="saas-row-actions" *ngIf="authService.canManageFormations() || authService.canDeleteFormations()">
+                <button class="saas-icon-btn" title="Modifier" (click)="openEdit(formation)" *ngIf="authService.canManageFormations()">✎</button>
+                <button class="saas-icon-btn danger" title="Supprimer" (click)="delete(formation)" *ngIf="authService.canDeleteFormations()">⌫</button>
+              </div>
+              <div style="text-align: right;" *ngIf="!authService.canManageFormations() && !authService.canDeleteFormations()">
+                <span class="row-readonly-tag">Lecture seule</span>
+              </div>
+            </td>
+          </tr>
+          <tr *ngIf="displayedFormations.length === 0">
+            <td colspan="5" class="saas-empty">
+              <div class="saas-empty-inner">
+                <span class="saas-empty-icon">▦</span>
+                <b>Aucune formation trouvée</b>
+                <small>Créez une formation ou ajustez votre recherche.</small>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <app-pagination [page]="page" [pageSize]="pageSize" [total]="displayedTotal" (pageChange)="changePage($event)" />
+    </div>
+  </div>
+
+  <ng-template #loadingState>
+    <div class="saas-loading">
+      <span class="saas-spinner"></span>
+      Chargement des formations…
+    </div>
+  </ng-template>
+
+  <div class="saas-toast" *ngIf="notice" [class.error]="isError">
+    <span>{{ notice }}</span>
+    <button (click)="notice = ''">×</button>
+  </div>
+
+  <app-formation-form
+    *ngIf="formOpen"
+    [formation]="editingFormation"
+    [clubs]="clubs"
+    [saving]="saving"
+    [errorMessage]="formError"
+    (submitted)="save($event)"
+    (cancelled)="closeForm()" />
+
+  <app-confirm-modal
+    *ngIf="deletingFormation"
+    title="Supprimer la formation"
+    message="Voulez-vous vraiment supprimer la formation"
+    [itemName]="themeLabel(deletingFormation.theme)"
+    detail="Cette formation sera définitivement retirée du programme. Cette action est irréversible."
+    [loading]="deleting"
+    (confirmed)="confirmDelete()"
+    (cancelled)="cancelDelete()" />
 </section>

@@ -1,15 +1,29 @@
-<div class="modal-backdrop" (click)="cancelled.emit()">
-  <section class="modal" role="dialog" aria-modal="true" aria-labelledby="club-form-title" (click)="$event.stopPropagation()">
-    <header class="modal-head">
-      <div><div class="eyebrow">{{ club ? 'MODIFICATION' : 'NOUVELLE ENTRÉE' }}</div><h2 id="club-form-title">{{ club ? 'Modifier le club' : 'Créer un club' }}</h2></div>
-      <button class="close" type="button" aria-label="Fermer" (click)="cancelled.emit()">×</button>
+<div class="saas-modal-backdrop" (click)="cancelled.emit()">
+  <section class="saas-modal" role="dialog" aria-modal="true" aria-labelledby="club-form-title" (click)="$event.stopPropagation()">
+    <header class="saas-modal-head">
+      <div>
+        <div class="saas-eyebrow">{{ club ? 'MODIFICATION' : 'NOUVELLE ENTRÉE' }}</div>
+        <h2 id="club-form-title">{{ club ? 'Modifier le club' : 'Créer un club' }}</h2>
+      </div>
+      <button class="saas-modal-close" type="button" aria-label="Fermer" (click)="cancelled.emit()">×</button>
     </header>
-    <form #form="ngForm" class="modal-form" (ngSubmit)="submitted.emit(value)">
-      <label>Nom du club <span>*</span><input name="name" [(ngModel)]="value.name" required maxlength="30" placeholder="Ex. Club informatique" /></label>
-      <label>Description <span>*</span><textarea name="description" [(ngModel)]="value.description" required minlength="3" maxlength="1000" rows="4" placeholder="Décrivez les activités du club…"></textarea></label>
-      <small class="field-help">{{ value.description.length }}/1000 caractères</small>
-      <div class="form-error" *ngIf="errorMessage">{{ errorMessage }}</div>
-      <footer class="modal-footer"><button type="button" class="secondary" (click)="cancelled.emit()">Annuler</button><button type="submit" class="primary" [disabled]="form.invalid || saving">{{ saving ? 'Enregistrement…' : club ? 'Enregistrer les modifications' : 'Créer' }}</button></footer>
+    <form #form="ngForm" class="saas-modal-form" (ngSubmit)="submitted.emit(value)">
+      <label>
+        Nom du club <span>*</span>
+        <input name="name" [(ngModel)]="value.name" required maxlength="30" placeholder="Ex. Club informatique" />
+      </label>
+      <label>
+        Description <span>*</span>
+        <textarea name="description" [(ngModel)]="value.description" required minlength="3" maxlength="1000" rows="4" placeholder="Décrivez les activités du club…"></textarea>
+      </label>
+      <small class="saas-field-help">{{ value.description.length }}/1000 caractères</small>
+      <div class="saas-form-error" *ngIf="errorMessage">{{ errorMessage }}</div>
+      <footer class="saas-modal-footer">
+        <button type="button" class="saas-btn-secondary" (click)="cancelled.emit()">Annuler</button>
+        <button type="submit" class="saas-btn-primary" [disabled]="form.invalid || saving">
+          {{ saving ? 'Enregistrement…' : club ? 'Enregistrer' : 'Créer le club' }}
+        </button>
+      </footer>
     </form>
   </section>
 </div>

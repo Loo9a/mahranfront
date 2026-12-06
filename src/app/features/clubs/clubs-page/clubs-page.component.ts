@@ -6,18 +6,21 @@ import { Club, ClubFormValue } from '../../../models/club.model';
 import { Formation } from '../../../models/formation.model';
 import { apiErrorMessage } from '../../../shared/api-error';
 import { PaginationComponent } from '../../../shared/pagination/pagination.component';
+import { ConfirmModalComponent } from '../../../shared/confirm-modal/confirm-modal.component';
 import { ClubService } from '../../../services/club.service';
 import { FormationService } from '../../../services/formation.service';
+import { AuthService } from '../../../services/auth.service';
 import { ClubFormComponent } from '../club-form/club-form.component';
 
 @Component({
   selector: 'app-clubs-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, ClubFormComponent, PaginationComponent],
+  imports: [CommonModule, FormsModule, ClubFormComponent, PaginationComponent, ConfirmModalComponent],
   templateUrl: './clubs-page.component.html',
   styleUrl: './clubs-page.component.css',
 })
 export class ClubsPageComponent implements OnInit {
+  readonly authService = inject(AuthService);
   private readonly clubService = inject(ClubService);
   private readonly formationService = inject(FormationService);
   @Output() countChanged = new EventEmitter<number>();
@@ -31,13 +34,20 @@ export class ClubsPageComponent implements OnInit {
   formOpen = false;
   saving = false;
   editingClub: Club | null = null;
+  deletingClub: Club | null = null;
+  deleting = false;
   formError = '';
   notice = '';
   isError = false;
 
   ngOnInit(): void {
     this.loadClubs();
-    this.formationService.getAll().subscribe({ next: response => this.formations = response.content ?? [] });
+    this.formationService.getAll().subscribe({
+      next: (response: any) => {
+        this.formations = Array.isArray(response) ? response : (response?.content ?? []);
+      },
+      error: () => {},
+    });
   }
 
   get filteredClubs(): Club[] {
@@ -50,7 +60,12 @@ export class ClubsPageComponent implements OnInit {
   loadClubs(): void {
     this.loading = true;
     this.clubService.getAll().subscribe({
-      next: response => { this.clubs = response.content ?? []; this.countChanged.emit(this.clubs.length); this.loading = false; },
+      next: (response: any) => {
+        const list = Array.isArray(response) ? response : (response?.content ?? []);
+        this.clubs = list;
+        this.countChanged.emit(this.clubs.length);
+        this.loading = false;
+      },
       error: error => { this.loading = false; this.showError(error); },
     });
   }
@@ -65,20 +80,49 @@ export class ClubsPageComponent implements OnInit {
     this.saving = true;
     const request = this.editingClub ? this.clubService.update(this.editingClub.id, value) : this.clubService.create(value);
     request.subscribe({
-      next: response => {
+      next: (response: any) => {
         this.saving = false;
-        if (response.status === 'FAILED' || !response.content) { this.formError = response.message ?? 'Ce nom de club est déjà utilisé.'; return; }
-        this.closeForm(); this.showNotice(this.editingClub ? 'Le club a été modifié.' : 'Le club a été créé.'); this.loadClubs();
+        if (response?.status === 'FAILED') {
+          this.formError = response.message ?? 'Ce nom de club est déjà utilisé.';
+          return;
+        }
+        this.closeForm();
+        this.showNotice(this.editingClub ? 'Le club a été modifié.' : 'Le club a été créé.');
+        this.loadClubs();
       },
       error: (error: HttpErrorResponse) => { this.saving = false; this.formError = apiErrorMessage(error); },
     });
   }
 
   delete(club: Club): void {
-    if (!confirm(`Supprimer le club « ${club.name} » ?`)) return;
-    this.clubService.delete(club.id).subscribe({
-      next: () => { this.showNotice('Le club et ses formations ont été supprimés.'); this.loadClubs(); this.formationService.getAll().subscribe({ next: response => this.formations = response.content ?? [] }); },
-      error: error => this.showError(error),
+    this.deletingClub = club;
+  }
+
+  cancelDelete(): void {
+    this.deletingClub = null;
+  }
+
+  confirmDelete(): void {
+    if (!this.deletingClub) return;
+    this.deleting = true;
+    this.clubService.delete(this.deletingClub.id).subscribe({
+      next: () => {
+        this.deleting = false;
+        this.deletingClub = null;
+        this.showNotice('Le club et ses formations ont été supprimés.');
+        this.loadClubs();
+        this.formationService.getAll().subscribe({
+          next: (response: any) => {
+            this.formations = Array.isArray(response) ? response : (response?.content ?? []);
+          },
+          error: () => {},
+        });
+      },
+      error: error => {
+        this.deleting = false;
+        this.deletingClub = null;
+        this.showError(error);
+      },
     });
   }
 

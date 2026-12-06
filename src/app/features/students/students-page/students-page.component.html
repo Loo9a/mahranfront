@@ -1,17 +1,155 @@
-<section class="content">
-  <div class="heading-row"><div><div class="eyebrow">ISI · ADMINISTRATION</div><h1>Étudiants</h1><p class="subtitle">Gérez les étudiants, leur club et leur formation.</p></div><button class="primary" (click)="openCreate()" [disabled]="clubs.length === 0 || formations.length === 0"><span class="plus">＋</span> Ajouter un étudiant</button></div>
-  <div class="stats-grid">
-    <article class="stat-card"><div class="stat-icon purple">♙</div><div><span>Étudiants inscrits</span><strong>{{ total }}</strong></div><div class="stat-note">Dans votre espace</div></article>
-    <article class="stat-card"><div class="stat-icon blue">◉</div><div><span>Clubs</span><strong>{{ clubs.length }}</strong></div><div class="stat-note">Clubs disponibles</div></article>
-    <article class="stat-card"><div class="stat-icon green">↗</div><div><span>Dernière mise à jour</span><strong class="date-stat">{{ today }}</strong></div><div class="stat-note">Synchronisé avec l’API</div></article>
+<section class="saas-page">
+  <div class="saas-page-header">
+    <div>
+      <div class="saas-eyebrow">ISI KEF · REGISTRE DES ÉTUDIANTS</div>
+      <h1>Étudiants</h1>
+      <p class="saas-subtitle">Gérez les membres inscrits, leur club d'appartenance et leur formation.</p>
+    </div>
+    <div class="header-action-wrap">
+      <button
+        class="saas-btn-primary"
+        (click)="openCreate()"
+        *ngIf="authService.canManageStudents()"
+        [disabled]="clubs.length === 0 || formations.length === 0">
+        <span>＋</span> Ajouter un étudiant
+      </button>
+      <div class="readonly-pill" *ngIf="!authService.canManageStudents()">
+        <span>👁</span> Mode consultation
+      </div>
+    </div>
   </div>
-  <div class="toolbar"><div><h2>Tous les étudiants</h2><span class="row-count">{{ displayedTotal }} résultat{{ displayedTotal > 1 ? 's' : '' }}</span></div><div class="toolbar-right"><label class="search"><span>⌕</span><input [(ngModel)]="search" (ngModelChange)="onSearch()" placeholder="Nom, e-mail, club…" /></label><select class="select" [(ngModel)]="pageSize" (ngModelChange)="onPageSizeChange()"><option [ngValue]="5">5 par page</option><option [ngValue]="10">10 par page</option><option [ngValue]="20">20 par page</option></select></div></div>
-  <div class="table-wrap" *ngIf="!loading; else loadingState"><table><thead><tr><th>ÉTUDIANT</th><th>E-MAIL</th><th>CLUB</th><th>FORMATION</th><th></th></tr></thead><tbody>
-    <tr *ngFor="let student of displayedStudents"><td><div class="person-cell"><span class="person-avatar" [attr.data-tone]="student.id % 5">{{ initials(student) }}</span><span><b>{{ student.firstName }} {{ student.lastName }}</b><small>Étudiant #{{ student.id }}</small></span></div></td><td class="muted">{{ student.email }}</td><td><span class="club-pill">{{ student.club.name }}</span></td><td><span class="theme-pill">{{ student.formation.theme }}</span></td><td><div class="row-actions"><button title="Modifier" (click)="openEdit(student)">✎</button><button title="Supprimer" (click)="delete(student)">⌫</button></div></td></tr>
-    <tr *ngIf="displayedStudents.length === 0"><td colspan="5" class="empty"><span>♙</span><b>Aucun étudiant trouvé</b><small>Ajoutez un étudiant ou modifiez votre recherche.</small></td></tr>
-  </tbody></table><app-pagination [page]="page" [pageSize]="pageSize" [total]="displayedTotal" (pageChange)="changePage($event)" /></div>
-  <ng-template #loadingState><div class="loading"><span class="spinner"></span>Chargement des étudiants…</div></ng-template>
-  <div class="empty-note" *ngIf="!loading && (clubs.length === 0 || formations.length === 0)">Ajoutez au moins un club et une formation avant d’inscrire un étudiant.</div>
-  <div class="toast" *ngIf="notice" [class.error]="isError">{{ notice }}<button (click)="notice = ''">×</button></div>
-  <app-student-form *ngIf="formOpen" [student]="editingStudent" [clubs]="clubs" [formations]="formations" [saving]="saving" [errorMessage]="formError" (submitted)="save($event)" (cancelled)="closeForm()" />
+
+  <div class="saas-stats-grid">
+    <article class="saas-stat-card">
+      <div class="saas-stat-icon emerald">♙</div>
+      <div class="saas-stat-body">
+        <span class="saas-stat-label">Étudiants inscrits</span>
+        <strong class="saas-stat-value">{{ total }}</strong>
+        <span class="saas-stat-note">Membres enregistrés</span>
+      </div>
+    </article>
+
+    <article class="saas-stat-card">
+      <div class="saas-stat-icon gold">◉</div>
+      <div class="saas-stat-body">
+        <span class="saas-stat-label">Clubs disponibles</span>
+        <strong class="saas-stat-value">{{ clubs.length }}</strong>
+        <span class="saas-stat-note">Clubs actifs</span>
+      </div>
+    </article>
+
+    <article class="saas-stat-card">
+      <div class="saas-stat-icon teal">↗</div>
+      <div class="saas-stat-body">
+        <span class="saas-stat-label">Dernière mise à jour</span>
+        <strong class="saas-stat-value date-stat">{{ today }}</strong>
+        <span class="saas-stat-note">Synchronisé avec l’API</span>
+      </div>
+    </article>
+  </div>
+
+  <div class="saas-card">
+    <div class="saas-toolbar">
+      <div class="saas-toolbar-title">
+        <h2>Tous les étudiants</h2>
+        <span class="saas-count-pill">{{ displayedTotal }} résultat{{ displayedTotal > 1 ? 's' : '' }}</span>
+      </div>
+      <div class="saas-toolbar-controls">
+        <label class="saas-search">
+          <span>⌕</span>
+          <input [(ngModel)]="search" (ngModelChange)="onSearch()" placeholder="Nom, e-mail, club…" />
+        </label>
+        <select class="saas-select" [(ngModel)]="pageSize" (ngModelChange)="onPageSizeChange()">
+          <option [ngValue]="5">5 / page</option>
+          <option [ngValue]="10">10 / page</option>
+          <option [ngValue]="20">20 / page</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="saas-table-wrap" *ngIf="!loading; else loadingState">
+      <table class="saas-table">
+        <thead>
+          <tr>
+            <th>Étudiant</th>
+            <th>E-mail</th>
+            <th>Club</th>
+            <th>Formation</th>
+            <th style="text-align: right;">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let student of displayedStudents">
+            <td>
+              <div class="entity-cell">
+                <span class="person-avatar" [attr.data-tone]="student.id % 5">{{ initials(student) }}</span>
+                <div class="entity-info">
+                  <b>{{ student.firstName }} {{ student.lastName }}</b>
+                  <small>Étudiant #{{ student.id }}</small>
+                </div>
+              </div>
+            </td>
+            <td class="muted">{{ student.email }}</td>
+            <td><span class="club-pill">{{ student.club.name }}</span></td>
+            <td><span class="theme-pill">{{ themeLabel(student.formation.theme) }}</span></td>
+            <td>
+              <div class="saas-row-actions" *ngIf="authService.canManageStudents() || authService.canDeleteStudents()">
+                <button class="saas-icon-btn" title="Modifier" (click)="openEdit(student)" *ngIf="authService.canManageStudents()">✎</button>
+                <button class="saas-icon-btn danger" title="Supprimer" (click)="delete(student)" *ngIf="authService.canDeleteStudents()">⌫</button>
+              </div>
+              <div style="text-align: right;" *ngIf="!authService.canManageStudents() && !authService.canDeleteStudents()">
+                <span class="row-readonly-tag">Lecture seule</span>
+              </div>
+            </td>
+          </tr>
+          <tr *ngIf="displayedStudents.length === 0">
+            <td colspan="5" class="saas-empty">
+              <div class="saas-empty-inner">
+                <span class="saas-empty-icon">♙</span>
+                <b>Aucun étudiant trouvé</b>
+                <small>Ajoutez un étudiant ou modifiez votre recherche.</small>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <app-pagination [page]="page" [pageSize]="pageSize" [total]="displayedTotal" (pageChange)="changePage($event)" />
+    </div>
+  </div>
+
+  <ng-template #loadingState>
+    <div class="saas-loading">
+      <span class="saas-spinner"></span>
+      Chargement des étudiants…
+    </div>
+  </ng-template>
+
+  <div class="empty-note" *ngIf="authService.canManageStudents() && !loading && (clubs.length === 0 || formations.length === 0)">
+    Ajoutez au moins un club et une formation avant d’inscrire un étudiant.
+  </div>
+
+  <div class="saas-toast" *ngIf="notice" [class.error]="isError">
+    <span>{{ notice }}</span>
+    <button (click)="notice = ''">×</button>
+  </div>
+
+  <app-student-form
+    *ngIf="formOpen"
+    [student]="editingStudent"
+    [clubs]="clubs"
+    [formations]="formations"
+    [saving]="saving"
+    [errorMessage]="formError"
+    (submitted)="save($event)"
+    (cancelled)="closeForm()" />
+
+  <app-confirm-modal
+    *ngIf="deletingStudent"
+    title="Supprimer l’étudiant"
+    message="Voulez-vous vraiment supprimer l’étudiant"
+    [itemName]="deletingStudent.firstName + ' ' + deletingStudent.lastName"
+    detail="Son inscription et son dossier seront définitivement supprimés. Cette action est irréversible."
+    [loading]="deleting"
+    (confirmed)="confirmDelete()"
+    (cancelled)="cancelDelete()" />
 </section>

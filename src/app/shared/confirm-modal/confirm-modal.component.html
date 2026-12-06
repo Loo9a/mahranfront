@@ -1,0 +1,40 @@
+<div class="saas-modal-backdrop" (click)="!loading && cancelled.emit()">
+  <section
+    class="confirm-dialog"
+    role="alertdialog"
+    aria-modal="true"
+    aria-labelledby="confirm-modal-title"
+    (click)="$event.stopPropagation()">
+
+    <div class="confirm-body">
+      <div class="confirm-icon-ring">
+        <span>⚠</span>
+      </div>
+
+      <h2 id="confirm-modal-title">{{ title }}</h2>
+      <p class="confirm-message">
+        {{ message }}
+        <strong class="confirm-item" *ngIf="itemName">« {{ itemName }} »</strong> ?
+      </p>
+      <p class="confirm-detail" *ngIf="detail">{{ detail }}</p>
+    </div>
+
+    <footer class="confirm-footer">
+      <button
+        type="button"
+        class="saas-btn-secondary"
+        [disabled]="loading"
+        (click)="cancelled.emit()">
+        {{ cancelLabel }}
+      </button>
+      <button
+        type="button"
+        class="confirm-btn-danger"
+        [disabled]="loading"
+        (click)="confirmed.emit()">
+        <span class="btn-spinner" *ngIf="loading"></span>
+        {{ loading ? 'Suppression…' : confirmLabel }}
+      </button>
+    </footer>
+  </section>
+</div>
